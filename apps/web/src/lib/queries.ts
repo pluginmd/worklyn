@@ -9,6 +9,7 @@ import type {
   MemoryUpdateInput,
   MemoryBulkInput,
   ProjectMap,
+  ChatCommand,
   ChatProposal,
   Conversation,
   ConversationDetail,
@@ -629,6 +630,28 @@ export function useAddReference() {
     mutationFn: (input: ReferenceAddInput) =>
       api<{ project: Project; copied: boolean }>('POST', '/api/projects/reference', input),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.projects }),
+  });
+}
+
+/** What a new or existing project can start with (D177). */
+export function useWorkflows(from: { projectId?: string | null; harnessFrom?: string | null }) {
+  const q = new URLSearchParams();
+  if (from.projectId) q.set('projectId', from.projectId);
+  if (from.harnessFrom) q.set('harnessFrom', from.harnessFrom);
+  return useQuery({
+    queryKey: ['workflows', from.projectId ?? null, from.harnessFrom ?? null],
+    queryFn: () => api<ChatCommand[]>('GET', `/api/workflows?${q.toString()}`),
+    staleTime: 60_000,
+  });
+}
+
+/** The /commands a project's chat can run (D175). */
+export function useChatCommands(projectId: string | null) {
+  return useQuery({
+    queryKey: ['projects', projectId, 'commands'],
+    queryFn: () => api<ChatCommand[]>('GET', `/api/projects/${projectId}/commands`),
+    enabled: !!projectId,
+    staleTime: 60_000,
   });
 }
 

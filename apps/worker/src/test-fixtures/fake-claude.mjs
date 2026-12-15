@@ -42,6 +42,60 @@ if (resumeAt >= 0) {
 
 out({ type: 'system', subtype: 'init', session_id: 'sess-1', model: 'fake-model' });
 
+// A skill session (D176) that asks before writing anything: it ends with a question.
+if (mode === 'skill-asks') {
+  // Told to run the skill, or Worklyn's own kickoff (D177).
+  const told =
+    prompt.includes('## Run the skill /plan-project') || prompt.includes('## Guided kickoff');
+  out({
+    type: 'result',
+    subtype: 'success',
+    is_error: false,
+    result: [
+      `Told to run the skill: ${told}. Which users first?`,
+      '',
+      '```worklyn-proposal',
+      JSON.stringify({
+        kind: 'choices',
+        question: 'Who uses it first?',
+        options: [
+          { label: 'Staff', description: 'Internal', recommended: true },
+          { label: 'Customers', description: 'External' },
+        ],
+      }),
+      '```',
+    ].join('\n'),
+    num_turns: 1,
+    total_cost_usd: 0,
+    usage: {},
+  });
+  process.exit(0);
+}
+
+// /commands in chat (D175): say what the run was given to run skills with.
+if (mode === 'skills') {
+  const allow = settings.permissions?.allow ?? [];
+  const deny = settings.permissions?.deny ?? [];
+  const sources = args[args.indexOf('--setting-sources') + 1];
+  const facts = [
+    `Skill tool: ${allow.includes('Skill')}`,
+    `Write denied: ${deny.includes('Write') && deny.includes('Bash')}`,
+    `Sources: ${sources || 'none'}`,
+    `Plugins: ${Object.keys(settings.enabledPlugins ?? {}).join(',') || 'none'}`,
+    `Runs skills: ${prompt.includes('run it with the Skill tool')}`,
+  ];
+  out({
+    type: 'result',
+    subtype: 'success',
+    is_error: false,
+    result: facts.join('. '),
+    num_turns: 1,
+    total_cost_usd: 0,
+    usage: {},
+  });
+  process.exit(0);
+}
+
 // Reference projects (D163): read rules.md from the first --add-dir folder, copy it into the
 // project, and say what the run was given.
 if (mode === 'reference') {
