@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { AGENT_ROLE_LABELS, AGENT_ROLES, type AgentState } from '@worklyn/shared';
-import { AgentAvatar, ROLE_STYLE } from '@/components/agent-avatar';
+import { AgentAvatar } from '@/components/agent-avatar';
 import { AnimatedNumber } from '@/components/effects/animated-number';
 import { SpotlightCard } from '@/components/effects/spotlight-card';
 import {
@@ -138,7 +138,7 @@ function GettingStarted({
       </div>
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
         <motion.div
-          className="h-full rounded-full bg-gradient-to-r from-primary to-ember"
+          className="h-full rounded-full bg-ember"
           initial={{ width: 0 }}
           animate={{ width: `${(doneCount / steps.length) * 100}%` }}
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
@@ -271,7 +271,7 @@ export function DashboardPage() {
           <Sparkles className="h-3.5 w-3.5" />
           AI workforce, human in control
         </div>
-        <h1 className="text-gradient mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight md:text-5xl">
           {greeting()}
           {firstName ? `, ${firstName}` : ''}.
         </h1>
@@ -364,10 +364,6 @@ export function DashboardPage() {
                 whileHover={{ y: -4 }}
                 className="group relative flex flex-col items-center gap-4 overflow-clip rounded-2xl border bg-background/30 px-3 pb-4 pt-7 text-center"
               >
-                <div
-                  className="pointer-events-none absolute inset-x-0 -top-10 h-24 opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-20"
-                  style={{ background: ROLE_STYLE[role].glow }}
-                />
                 <AgentAvatar role={role} state={live.get(role) ?? preview} />
                 <div className="relative">
                   <div className="text-sm font-semibold">{AGENT_ROLE_LABELS[role]}</div>
