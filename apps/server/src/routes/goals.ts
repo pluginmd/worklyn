@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { WorkerHub } from '../live/worker-hub.js';
 import { deleteGoal } from '../services/deletion.js';
+import { announceAssignment, assignGoal } from '../services/assign.js';
+import { recordHumanVerdict } from '../services/clone.js';
 import type { Kysely } from 'kysely';
 import type { Database } from '@worklyn/db';
 import {
@@ -12,6 +14,7 @@ import {
   regeneratePlanSchema,
   type Goal,
   type Task,
+  assignInputSchema,
 } from '@worklyn/shared';
 import { requireScope } from '../http/auth-plugin.js';
 import { assertNotPlan, getTask } from '../services/tasks.js';
@@ -65,10 +68,20 @@ export async function goalRoutes(
   app.post('/api/goals', async (request, reply): Promise<Goal> => {
     const scope = requireScope(request, db);
     const goal = await createGoal(scope, parse(goalInputSchema, request.body));
+    await announceAssignment(scope, bus, { what: 'goal', id: goal.id });
     fx.publish(scope.orgId, goal.id);
     fx.dispatch();
     reply.code(201);
     return goal;
+  });
+
+  /** Who runs the goal's tasks (D183): an owner picks a teammate; that person can hand it back. */
+  app.put<IdParams>('/api/goals/:id/assignee', async (request): Promise<Goal> => {
+    const scope = requireScope(request, db);
+    const { assigneeId } = parse(assignInputSchema, request.body);
+    await assignGoal(scope, bus, request.params.id, assigneeId);
+    fx.dispatch();
+    return getGoal(scope, request.params.id);
   });
 
   app.get<IdParams>('/api/goals/:id', async (request): Promise<Goal> =>
@@ -131,7 +144,10 @@ export async function goalRoutes(
    * (never the default branch), which unlocks their dependents.
    */
   app.post<IdParams>('/api/tasks/:id/accept', async (request): Promise<Task> => {
-    assertNotPlan(await getTask(requireScope(request, db), request.params.id));
-    return acceptTask({ db, bus, fx, repos }, requireScope(request, db), request.params.id);
+    const scope = requireScope(request, db);
+    assertNotPlan(await getTask(scope, request.params.id));
+    // Compared with your clone's verdict (D185), before the accept changes the task.
+    await recordHumanVerdict(scope, request.params.id, 'accept');
+    return acceptTask({ db, bus, fx, repos }, scope, request.params.id);
   });
 }

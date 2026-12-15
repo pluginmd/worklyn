@@ -47,6 +47,9 @@ import { m0043_plan_first } from './migrations/0043_plan_first.js';
 import { m0044_project_references } from './migrations/0044_project_references.js';
 import { m0045_reference_only } from './migrations/0045_reference_only.js';
 import { m0046_chat_changes } from './migrations/0046_chat_changes.js';
+import { m0047_assign_and_brief } from './migrations/0047_assign_and_brief.js';
+import { m0048_shadow_clone } from './migrations/0048_shadow_clone.js';
+import { m0049_clone_answers } from './migrations/0049_clone_answers.js';
 import { NodeSqliteDatabase } from './node-sqlite.js';
 import type { Database } from './schema.js';
 
@@ -115,6 +118,9 @@ const MIGRATIONS = {
   '0044_project_references': m0044_project_references,
   '0045_reference_only': m0045_reference_only,
   '0046_chat_changes': m0046_chat_changes,
+  '0047_assign_and_brief': m0047_assign_and_brief,
+  '0048_shadow_clone': m0048_shadow_clone,
+  '0049_clone_answers': m0049_clone_answers,
 };
 
 const provider: MigrationProvider = {

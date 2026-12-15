@@ -74,6 +74,9 @@ describe.each(configs)('database (%s)', (name, config) => {
       '0044_project_references',
       '0045_reference_only',
       '0046_chat_changes',
+      '0047_assign_and_brief',
+      '0048_shadow_clone',
+      '0049_clone_answers',
     ]);
     expect(await migrateToLatest(handle.db)).toEqual([]);
 

@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { ChevronRight, KeyRound, Loader2, Trash2 } from 'lucide-react';
+import { Check, KeyRound, Loader2, SquareTerminal, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AccessToken, CreatedAccessToken } from '@worklyn/shared';
-import { SpotlightCard } from '@/components/effects/spotlight-card';
+import { SettingsRow } from '@/components/settings/settings-row';
 import { Command } from '@/components/tasks/command-block';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,19 @@ import {
 import { api, errorMessage } from '@/lib/api';
 
 const KEY = ['me', 'tokens'];
+
+/** What the Worklyn MCP server offers (D146, D187), in groups. */
+const CAN_DO: [string, string][] = [
+  [
+    'Tasks',
+    'list, read, create, follow live, see the diff, accept, request changes, retry, cancel',
+  ],
+  ['Goals', 'start one, read its plan and tasks, approve or replan it, add a task'],
+  ['Chat', 'ask the agents about a project, turn it into work, answer their questions'],
+  ['Review', 'what waits for you, and your notifications'],
+  ['Memory', "read and teach what a project's agents remember"],
+  ['More', 'automations (run, approve), notes, team, agents, machines and usage'],
+];
 
 /** The commands that add Worklyn to a person's own AI tools (D146). */
 export function mcpSetup(origin: string, token: string) {
@@ -45,34 +58,13 @@ export function AiToolsCard() {
   const count = tokens.data?.length ?? 0;
   return (
     <>
-      <SpotlightCard
-        role="button"
-        tabIndex={0}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setOpen(true);
-          }
-        }}
-        className="group flex cursor-pointer flex-col gap-4 p-5 transition-colors outline-none hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-lg font-semibold tracking-tight">Your AI tools</span>
-          <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Let Claude Code or another MCP tool in your terminal see tasks, give agents work and send
-          results back, as you.
-        </p>
-        <div className="mt-auto flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
-          <KeyRound className="h-4 w-4" />
-          <span>
-            {count} {count === 1 ? 'token' : 'tokens'}
-          </span>
-        </div>
-      </SpotlightCard>
+      <SettingsRow
+        icon={<SquareTerminal className="h-4 w-4" strokeWidth={1.75} />}
+        title="Your AI tools"
+        description="Let Claude Code or another MCP tool in your terminal see tasks, give work and send results back, as you."
+        onOpen={() => setOpen(true)}
+        status={`${count} ${count === 1 ? 'token' : 'tokens'}`}
+      />
       <AiToolsSheet open={open} onOpenChange={setOpen} tokens={tokens.data ?? []} />
     </>
   );
@@ -125,13 +117,29 @@ function AiToolsSheet({
         <SheetHeader className="border-b">
           <SheetTitle>Your AI tools</SheetTitle>
           <SheetDescription>
-            A token lets your own AI tool use Worklyn as you: list projects and tasks, give an agent
-            a task, and request changes. Approving, merging and deleting stay here. Treat a token
-            like a password; remove it when you no longer use it.
+            A token lets your own AI tool, like Claude Code, use Worklyn as you, with the same
+            access you have here. Treat it like a password; remove it when you no longer use it.
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold">What your AI tool can do</h3>
+            <ul className="space-y-1.5 text-sm text-muted-foreground">
+              {CAN_DO.map(([what, how]) => (
+                <li key={what} className="flex gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-foreground/70" />
+                  <span>
+                    <span className="text-foreground">{what}:</span> {how}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">
+              Shipping to your main branch, pushing, deleting, and team, security or connection
+              settings stay here in Worklyn.
+            </p>
+          </section>
           {setup ? (
             <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
               <p className="text-sm font-medium">

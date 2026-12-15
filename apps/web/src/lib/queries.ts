@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import type {
   AiChoice,
+  Clone,
+  CloneInput,
+  CloneReview,
   AiOverview,
   Attachment,
   Memory,
@@ -363,14 +366,52 @@ export function useAnswerChoice(conversationId: string) {
   });
 }
 
+/** Who runs a goal's tasks (D183): a teammate, or null for whoever started it. */
+export function useAssignGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, assigneeId }: { id: string; assigneeId: string | null }) =>
+      api<Goal>('PUT', `/api/goals/${id}/assignee`, { assigneeId }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: goalKeys.all });
+      void qc.invalidateQueries({ queryKey: taskKeys.all });
+    },
+  });
+}
+
+/** Who runs a task (D183): a teammate, or null for its goal's choice or whoever asked. */
+export function useAssignTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, assigneeId }: { id: string; assigneeId: string | null }) =>
+      api<Task>('PUT', `/api/tasks/${id}/assignee`, { assigneeId }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: taskKeys.all });
+      void qc.invalidateQueries({ queryKey: goalKeys.all });
+    },
+  });
+}
+
 export function useAcceptProposal(conversationId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ messageId, proposal }: { messageId: string; proposal: ChatProposal }) =>
+    mutationFn: ({
+      messageId,
+      proposal,
+      assigneeId = null,
+      managerPlans = false,
+    }: {
+      messageId: string;
+      proposal: ChatProposal;
+      /** Who runs it (D183); null = me. */
+      assigneeId?: string | null;
+      /** Let the Manager plan the goal instead of using the chat's plan (D183). */
+      managerPlans?: boolean;
+    }) =>
       api<ConversationDetail>(
         'POST',
         `/api/conversations/${conversationId}/messages/${messageId}/accept`,
-        { proposal },
+        { proposal, assigneeId, managerPlans },
       ),
     onSuccess: (d) => {
       qc.setQueryData(['conversations', 'detail', conversationId], d);
@@ -1514,5 +1555,44 @@ export function useSetChatChanges() {
     mutationFn: (chatChanges: ChatChanges) =>
       api<{ chatChanges: ChatChanges }>('PUT', '/api/settings/chat-changes', { chatChanges }),
     onSuccess: (s) => qc.setQueryData(['settings', 'chat-changes'], s),
+  });
+}
+
+/* ---------- Shadow clone (D185) ---------- */
+
+export function useClone() {
+  return useQuery({
+    queryKey: ['me', 'clone'],
+    queryFn: () => api<Clone>('GET', '/api/me/clone'),
+  });
+}
+
+export function useUpdateClone() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CloneInput) => api<Clone>('PUT', '/api/me/clone', input),
+    onSuccess: (c) => qc.setQueryData(['me', 'clone'], c),
+  });
+}
+
+/** The clone review of a task's latest attempt; refreshed with the task. */
+export function useCloneReview(taskId: string) {
+  return useQuery({
+    queryKey: ['tasks', 'clone-review', taskId],
+    queryFn: () => api<CloneReview | null>('GET', `/api/tasks/${taskId}/clone-review`),
+  });
+}
+
+/** "Use this answer" (D186): answer the agent with your clone's suggestion. */
+export function useUseCloneAnswer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (taskId: string) =>
+      api<{ ok: true }>('POST', `/api/tasks/${taskId}/clone-review/use`),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: taskKeys.all });
+      void qc.invalidateQueries({ queryKey: ['conversations'] });
+      void qc.invalidateQueries({ queryKey: ['me', 'clone'] });
+    },
   });
 }

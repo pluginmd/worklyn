@@ -280,6 +280,8 @@ export interface TasksTable {
   quick: Generated<number>;
   /** The automation that started it (D110): queued behind people's work. */
   automation_id: string | null;
+  /** The teammate whose machine and AI account run it (D183); null = the goal's, else whoever asked. */
+  assignee_id: Generated<string | null>;
 }
 
 export interface AutomationsTable {
@@ -438,6 +440,10 @@ export interface GoalsTable {
   pushed_ref: string | null;
   /** Pull request (or GitHub compare page) for a goal shipped as a PR. */
   pr_url: string | null;
+  /** What was decided in chat before the goal started (D183); every task reads it. */
+  brief: Generated<string>;
+  /** The teammate whose machine and AI account run its tasks (D183); null = whoever asked. */
+  assignee_id: Generated<string | null>;
 }
 
 export interface PlansTable {
@@ -552,7 +558,44 @@ export interface ShareLinksTable {
   views: Generated<number>;
 }
 
+/** A person's shadow clone (D185). */
+export interface ClonesTable {
+  user_id: string;
+  organization_id: string;
+  mode: Generated<string>;
+  profile: Generated<string>;
+  learned: Generated<string>;
+  compared: Generated<number>;
+  agreed: Generated<number>;
+  auto_accept: Generated<number>;
+  created_at: string;
+  updated_at: string;
+}
+
+/** One clone review of a task attempt, and what the person then decided (D185). */
+export interface CloneReviewsTable {
+  id: string;
+  organization_id: string;
+  task_id: string;
+  attempt: number;
+  user_id: string;
+  run_task_id: string;
+  status: Generated<string>;
+  verdict: string | null;
+  reason: Generated<string>;
+  feedback: Generated<string>;
+  acted: Generated<number>;
+  human_verdict: string | null;
+  agreed: number | null;
+  kind: Generated<string>;
+  question: Generated<string>;
+  confident: Generated<number>;
+  created_at: string;
+}
+
 export interface Database {
+  clones: ClonesTable;
+  clone_reviews: CloneReviewsTable;
   share_links: ShareLinksTable;
   task_notes: TaskNotesTable;
   project_secrets: ProjectSecretsTable;
