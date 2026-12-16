@@ -259,27 +259,54 @@
   }
 }
 
-/* The sign-in intro (D184): a soft ribbon signs across the page and ends at the mark, whose
-   tiles arrive one by one; after a moment everything fades and the page is clean. */
-.flow-ribbon,
-.flow-tile {
-  transition: opacity 1.6s ease;
+/* The welcome film (D191): line art that draws itself, things that pop in once drawn. */
+.film-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: film-draw var(--dur, 0.9s) cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) forwards;
 }
-.flow-tile {
+@keyframes film-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.film-pop {
   opacity: 0;
-  transform: scale(0.5);
+  transform: scale(0.4);
   transform-box: fill-box;
   transform-origin: center;
+  animation: film-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) forwards;
 }
-.flow-signed .flow-tile {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 0.9s ease calc(var(--i) * 0.14s),
-    transform 1.2s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 0.14s);
+@keyframes film-pop {
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
-.flow-gone .flow-ribbon,
-.flow-gone .flow-tile {
-  opacity: 0;
-  transition: opacity 1.6s ease;
+.film-blink {
+  animation: film-blink 1.2s ease-in-out var(--d, 0s) infinite;
+}
+@keyframes film-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.film-bar {
+  width: 0;
+  animation: film-bar linear forwards;
+}
+@keyframes film-bar {
+  to {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-draw,
+  .film-pop,
+  .film-blink {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: none;
+  }
 }
